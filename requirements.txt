@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+google-genai
+langfuse
+python-dotenv
+pydantic

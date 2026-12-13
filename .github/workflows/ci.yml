@@ -1,0 +1,39 @@
+name: LLMOps Quality Gate
+
+# Jab bhi main branch par push ya Pull Request aaye, ye pipeline khud chalegi
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  eval-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Tumhara code GitHub ke fresh Ubuntu server par download karo
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # 2. Python 3.12 setup karo
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # 3. Evaluation ke liye zaroori packages install karo
+      - name: Install evaluation dependencies
+        run: |
+          pip install --upgrade pip
+          pip install pytest deepeval python-dotenv google-genai
+
+      # 4. Quality Gate #1: DeepEval RAG Triad test chalao
+      - name: Run RAG Triad Quality Gate (DeepEval)
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+        run: pytest test_rag_triad.py -v -W ignore
+
+      # 5. Quality Gate #2: Check karo ki Docker image bina error build ho rahi hai
+      - name: Verify Docker Image Build
+        run: docker build -t campusx-rag-api .
